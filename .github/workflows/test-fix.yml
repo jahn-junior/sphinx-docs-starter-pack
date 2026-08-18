@@ -1,0 +1,41 @@
+# Copyright 2025 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+name: RTD workflows
+
+on:
+  workflow_call:
+    inputs:
+      enable-sphinx-python-dependency-build-checks:
+        description: Whether to enable the Sphinx and Python dependency build checks.
+        type: boolean
+        default: true
+      python-version:
+        description: 'Version of the Python interpreter to use (defaults to 3.10)'
+        required: false
+        type: string
+        default: '3.10'
+  pull_request:
+
+jobs:
+  check-makefile:
+    name: Check for Makefile
+    runs-on: ubuntu-latest
+    outputs:
+      makefile-exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Check if Makefile exists
+        id: check
+        run: |
+          if [ -f "docs/Makefile" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+  check-removed-urls:
+    name: Check removed URLs
+    needs: check-makefile
+    if: ${{ needs.check-makefile.outputs.makefile-exists == 'true' }}
+    uses: rajannpatel/sphinx-stack/.github/workflows/check-removed-urls.yml@check-removed-urls
